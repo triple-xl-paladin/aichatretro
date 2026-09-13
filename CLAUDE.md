@@ -1,7 +1,7 @@
 # CLAUDE.md — AI-Chat-Retro project notes
 
 ## Purpose
-Local-only web viewer for reading past AI chat exports from `exports/` (ChatGPT, DeepSeek, Gemini, Claude)
+Local-only web viewer for reading past AI chat exports from `exports/` (ChatGPT, DeepSeek, Gemini, Claude, Grok)
 offline. Python + Flask backend, vanilla-JS SPA (light theme — was dark; switched by user request).
 App reads the `exports/` folder it ships next to — user decision: **no persistent cache; parse fresh
 on every start**.
@@ -43,7 +43,7 @@ browser action — the parse is a blocking one-time step at boot. After that:
 ## Data & parsing (`parsers/`)
 One module per service; all normalize to one unified schema (timestamps = unix UTC floats,
 rendered content = markdown). Conversation key = `{service}/{id}`.
-Sample-data counts: **1130 ChatGPT + 24 DeepSeek + 41 Gemini groups + 4 Claude = 1197 distinct
+Sample-data counts: **1130 ChatGPT + 24 DeepSeek + 41 Gemini groups + 4 Claude + 28 Grok = 1225 distinct
 conversations shown** (2 Gemini thread groups resolve to a shared id → 39 unique Gemini keys).
 
 - **chatgpt.py** — sharded `conversations-*.json`, discovered via `export_manifest.json`
@@ -67,6 +67,18 @@ conversations shown** (2 Gemini thread groups resolve to a shared id → 39 uniq
   `citations[].details.url` → citations; web_search/fetch `tool_result` knowledge → search_results;
   `files[]` → name-only attachment chips (no binary assets in export). Unextracted
   `conversations-*.zip` shards auto-extract on load via `ensure_extracted()`.
+- **grok.py** (added 2026-09-13) — `grok/export_data/<user-id>/prod-grok-backend.json` (one per
+  account; flat top-level fallback accepted) with
+  `conversations[]`, each a `{conversation, responses[]}` wrapper. Role from `sender`
+  (`human`=user; `assistant`/`ASSISTANT`=grok). `message` is already markdown;
+  `create_time` is Mongo extended JSON `{"$date":{"$numberLong":"<ms>"}}` → seconds.
+  Responses are chronologically ordered (parent/leaf pointers are sparse — timestamp
+  sort reproduces the thread). Reasoning: prose `thinking_trace` + `steps[].tagged_text.summary`
+  feed the accordion (XML `<xai:tool_usage_card>` tool traces skipped). `web_search_results[]`
+  → search_results; `cited_web_search_results[]` + `card_attachments_json` inline-citation
+  cards → citations. `file_attachments[]` uuids → chips served from
+  `export_data/<user>/prod-mc-asset-server/<uuid>/content` via `/asset/grok/<uuid>`
+  (uuid shape enforced in the asset route). Model from `model` or `metadata.requestModelDetails.modelId`.
 
 ## Time formats gotcha
 - ChatGPT: unix float seconds.

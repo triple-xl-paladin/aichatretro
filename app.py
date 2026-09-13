@@ -13,6 +13,7 @@ from parsers import (
     SERVICE_LABELS,
     chatgpt_asset_dir,
     gemini_asset_dir,
+    grok_asset_dir,
     load_all,
 )
 from parsers.base import mime_for
@@ -32,6 +33,7 @@ STATIC_DIR_CACHE = {
     "chatgpt": chatgpt_asset_dir(EXPORTS_ROOT),
     "deepseek": None,
     "gemini": gemini_asset_dir(EXPORTS_ROOT),
+    "grok": grok_asset_dir(EXPORTS_ROOT),
 }
 
 app = Flask(__name__, static_folder=STATIC, static_url_path="")
@@ -259,7 +261,14 @@ def api_stats():
 
 @app.route("/asset/<service>/<path:filename>")
 def asset(service, filename):
-    if "/" in filename or "\\" in filename or filename != os.path.basename(filename):
+    if service == "grok":
+        # Grok assets are stored at prod-mc-asset-server/<uuid>/content; the
+        # attachment src carries just the uuid. Enforce a strict uuid shape and
+        # resolve the nested file — no free-form path can reach the disk.
+        if len(filename) != 36 or not filename.replace("-", "").isalnum() or "/" in filename:
+            abort(400)
+        filename = filename + "/content"
+    elif "/" in filename or "\\" in filename or filename != os.path.basename(filename):
         abort(400)  # path traversal blocked
     asset_dir = STATIC_DIR_CACHE.get(service)
     if not asset_dir or not os.path.isdir(asset_dir):

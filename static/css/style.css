@@ -15,6 +15,7 @@
   --deepseek: #4d6bfe;
   --gemini: #a66cff;
   --claude: #d97757;
+  --grok: #495467;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

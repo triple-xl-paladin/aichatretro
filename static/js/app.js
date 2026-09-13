@@ -14,8 +14,8 @@
   };
 
   var els = {};
-  var SERVICE_COLORS = { chatgpt: '#10a37f', deepseek: '#4d6bfe', gemini: '#a66cff', claude: '#d97757' };
-  var SERVICE_LABELS = { chatgpt: 'ChatGPT', deepseek: 'DeepSeek', gemini: 'Gemini', claude: 'Claude' };
+  var SERVICE_COLORS = { chatgpt: '#10a37f', deepseek: '#4d6bfe', gemini: '#a66cff', claude: '#d97757', grok: '#495467' };
+  var SERVICE_LABELS = { chatgpt: 'ChatGPT', deepseek: 'DeepSeek', gemini: 'Gemini', claude: 'Claude', grok: 'Grok' };
 
   function $(id) { return document.getElementById(id); }
 

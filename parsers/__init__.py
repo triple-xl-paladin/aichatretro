@@ -11,12 +11,14 @@ from . import chatgpt as chatgpt_mod
 from . import claude as claude_mod
 from . import deepseek as deepseek_mod
 from . import gemini as gemini_mod
+from . import grok as grok_mod
 
 SERVICE_LABELS = {
     "chatgpt": "ChatGPT",
     "claude": "Claude",
     "deepseek": "DeepSeek",
     "gemini": "Gemini",
+    "grok": "Grok",
 }
 
 # Directory layout inside exports/<service>/ for the *data* (ignoring zip).
@@ -24,6 +26,7 @@ CHATGPT_DATA = ("chatgpt", "chatgpt")
 CLAUDE_DATA = ("claude",)
 DEEPSEEK_DATA = ("deepseek", "deepseek_data-2026-08-22")
 GEMINI_DATA = ("gemini", "Takeout", "My Activity", "Gemini Apps")
+GROK_DATA = ("grok",)
 
 
 def _resolve(exports_root, parts):
@@ -112,6 +115,22 @@ def _build(exports_root):
                 counts[2] = norm["updated_at"]
         services.append(_service_meta(claude_mod.SERVICE, counts))
 
+    grok_dir = _resolve(exports_root, GROK_DATA)
+    if grok_dir:
+        counts = [0, None, None]
+        for conv in grok_mod.load_raw(grok_dir):
+            norm = grok_mod.normalize_conv(conv)
+            if not norm:
+                continue
+            key = f"{grok_mod.SERVICE}/{norm['id']}"
+            conversations[key] = norm
+            counts[0] += 1
+            if counts[1] is None or (norm["created_at"] or 0) < counts[1]:
+                counts[1] = norm["created_at"]
+            if counts[2] is None or (norm["updated_at"] or 0) > counts[2]:
+                counts[2] = norm["updated_at"]
+        services.append(_service_meta(grok_mod.SERVICE, counts))
+
     # Build summaries + per-conversation search blob
     for key, norm in conversations.items():
         blob = _search_blob(norm)
@@ -173,3 +192,17 @@ def chatgpt_asset_dir(exports_root):
 
 def gemini_asset_dir(exports_root):
     return _resolve(exports_root, GEMINI_DATA)
+
+
+def grok_asset_dir(exports_root):
+    """Directory holding <uuid>/content under prod-mc-asset-server.
+
+    Resolved via grok_mod.asset_dir() — the asset server sits beside the
+    backend file (export_data/<user>/prod-mc-asset-server); a flat-layout
+    prod-mc-asset-server/_ fallback keeps old exports working.
+    """
+    p = _resolve(exports_root, GROK_DATA)
+    if not p:
+        return None
+    d = grok_mod.asset_dir(p)
+    return d if os.path.isdir(d) else None

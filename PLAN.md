@@ -4,7 +4,7 @@ Local-only web app to review all your past AI chat exports — offline, in your 
 
 ## Goal
 
-Read every export under `exports/` (ChatGPT, DeepSeek, Gemini, Claude) and present the chats in a
+Read every export under `exports/` (ChatGPT, DeepSeek, Gemini, Claude, Grok) and present the chats in a
 web UI that behaves like the online apps: a searchable sidebar of every conversation, a
 main pane rendering each chat as user/assistant bubbles, inline images, reasoning
 fold-ups, citations, voice-message transcripts, and cross-service full-text search.
@@ -18,6 +18,7 @@ fold-ups, citations, voice-message transcripts, and cross-service full-text sear
 | DeepSeek | `deepseek/deepseek_data-2026-08-22/conversations.json` | 24 | Array of convos; `mapping` tree with `children[0]`; role encoded in fragment `type` (REQUEST=user, RESPONSE/SEARCH/THINK=assistant) |
 | Gemini | `gemini/Takeout/My Activity/Gemini Apps/MyActivity.json` | 41 groups (39 unique ids) | Flat activity log; group consecutive entries by `details[0].url`; each "Prompted" entry carries prompt (title) + response (safeHtmlItem) |
 | Claude | `claude/conversations/conversations-000/conversations.json` (sharded) | 4 | Array of convos; `chat_messages[]` ordered by `created_at`; role = `sender` (`human`=user/`assistant`); `content[]` typed blocks text/thinking/tool_use/tool_result |
+| Grok | `grok/export_data/<user>/prod-grok-backend.json` | 28 | Array of `{conversation, responses[]}`; each response `{sender human/assistant, message, create_time (Mongo ms), model}`; `file_attachments[]` uuids → sibling `prod-mc-asset-server/<uuid>/content` |
 
 Full file inventory in `data-export-reference-conversations.txt`.
 
@@ -30,6 +31,7 @@ Browser (static SPA)  ──JSON API──►  Flask app.py  ──►  parsers/
   markdown.js (offline renderer)                         deepseek.py
   style.css (light theme)                                gemini.py
                                                          claude.py
+                                                         grok.py
 ```
 
 **Unified schema invariant:** every conversation becomes
@@ -67,6 +69,13 @@ Each message: `{role, content, time, model, kind, thoughts, recap, audio_transcr
   Text-block `citations[].details.url` → citations; `web_search`/`web_fetch` `tool_result`
   knowledge → search results; `files[]` uploaded refs (no binary assets in the export → name-only
   attachment chips). Unextracted `conversations-*.zip` shards auto-extract on load.
+- **Grok** single `prod-grok-backend.json` with `conversations[]`; `create_time` is Mongo
+  extended JSON `$date/$numberLong` ms → seconds. `leaf_response_id`/`children` pointers are
+  sparse in this export, so the already-sorted `responses[]` array is the thread. Reasoning =
+  prose `thinking_trace` + `steps[].tagged_text.summary` (XML `<xai:tool_usage_card>` tool traces
+  excluded). Uploads live at `export_data/<user>/prod-mc-asset-server/<uuid>/content` with no
+  extension — asset route enforces a strict uuid shape and resolves the nested file; MIME sniffed
+  at serve time.
 - MIME sniffing by **magic bytes** (`.dat` has no extension), extension fallback.
 - Asset routes reject anything ≠ `basename()` (path traversal safe).
 - **CSS `[hidden]` specificity** — layout rules like `.overlay { display: flex }` override the
@@ -77,7 +86,7 @@ Each message: `{role, content, time, model, kind, thoughts, recap, audio_transcr
 
 ## Frontend (light theme)
 
-- Sticky topbar: service tabs (All | ChatGPT | DeepSeek | Gemini | Claude), debounced search, Stats button.
+- Sticky topbar: service tabs (All | ChatGPT | DeepSeek | Gemini | Claude | Grok), debounced search, Stats button.
 - 320px sidebar: progressive-render conversation list (windowed + IntersectionObserver), titles +
   relative dates + service dots.
 - Main pane: message bubbles (user right, assistant left), reasoning accordions, inline images →

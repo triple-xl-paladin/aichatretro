@@ -39,11 +39,26 @@ exports
 │   │   ├── conversations.json
 │   │   └── user.json
 │   └── deepseek_data-2026-08-22.zip
-└── gemini
-    ├── Takeout
-    │   └── My Activity
-    │       └── Gemini Apps
-    │           ├── 1000119255-e4f93dface140d4b.jpg
-    │           ├── MyActivity.json
-    │           └── prices_USD_2026-08-07-1293549b9f898848.csv
-    └── takeout-20260908T013144Z-1-001.zip
+├── gemini
+│   ├── Takeout
+│   │   └── My Activity
+│   │       └── Gemini Apps
+│   │           ├── 1000119255-e4f93dface140d4b.jpg
+│   │           ├── MyActivity.json
+│   │           └── prices_USD_2026-08-07-1293549b9f898848.csv
+│   └── takeout-20260908T013144Z-1-001.zip
+└── grok
+    ├── export_data
+    │   └── c4f89602-3b25-4cfa-be24-9ec979f8ee09
+    │       ├── prod-grok-backend.json
+    │       ├── prod-mc-asset-server
+    │       │   ├── 018d5517-a269-4c58-94ce-7067f477cc5f
+    │       │   │   └── content
+    │       │   ├── 0bed12fe-4f91-4dbd-ac27-3d443177e04d
+    │       │   │   └── content
+    │       │   ├── 0f555779-2fd5-4f39-9d6b-d074e04db806
+    │       │   │   └── content
+    │       ├── prod-mc-auth-mgmt-api.json
+    │       └── prod-mc-billing.json
+    ├── grok-export-format.txt
+    └── grok.zip
